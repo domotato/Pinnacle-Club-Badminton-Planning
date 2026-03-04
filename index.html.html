@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pinnacle Club Badminton Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0d; --surface: #111a15; --surface2: #1a2820;
+    --accent: #00e87a; --text: #e8f5ee; --muted: #5a7a65;
+    --border: #1e3028; --warn: #f5a623; --err: #ff4d4d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(0,232,122,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(0,184,95,0.03) 0%, transparent 50%);
+  }
+  .container { max-width: 680px; margin: 0 auto; padding: 32px 20px 80px; position: relative; z-index: 1; }
+  .header { text-align: center; margin-bottom: 40px; padding-bottom: 32px; border-bottom: 1px solid var(--border); }
+  .header-icon { font-size: 40px; display: block; margin-bottom: 8px; animation: bounce 2s ease-in-out infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  .header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 52px; letter-spacing: 3px; color: var(--accent); line-height: 1; margin-bottom: 6px; }
+  .header p { color: var(--muted); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 28px; background: var(--surface); padding: 6px; border-radius: 12px; border: 1px solid var(--border); }
+  .tab { flex: 1; padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; transition: all 0.2s; background: transparent; color: var(--muted); }
+  .tab.active { background: var(--accent); color: #0a0f0d; }
+  .section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; color: var(--accent); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  input, select { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; transition: border-color 0.2s; outline: none; -webkit-appearance: none; }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) sepia(1) saturate(5) hue-rotate(100deg); cursor: pointer; opacity: 1; }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .court-preview { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .court-badge { background: rgba(0,232,122,0.1); border: 1px solid var(--accent); border-radius: 8px; padding: 6px 12px; font-family: 'DM Mono', monospace; font-size: 13px; color: var(--accent); }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .toggle-row:first-child { padding-top: 0; }
+  .toggle-label { font-size: 14px; font-weight: 500; }
+  .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: var(--surface2); border: 1px solid var(--border); border-radius: 24px; cursor: pointer; transition: 0.2s; }
+  .slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; background: var(--muted); border-radius: 50%; transition: 0.2s; }
+  .toggle input:checked + .slider { background: rgba(0,232,122,0.2); border-color: var(--accent); }
+  .toggle input:checked + .slider::before { transform: translateX(20px); background: var(--accent); }
+  .absent-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.3); color: var(--warn); border-radius: 20px; padding: 4px 12px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .chip-remove { cursor: pointer; opacity: 0.6; font-size: 16px; line-height: 1; }
+  .chip-remove:hover { opacity: 1; }
+  .absent-input-row { display: flex; gap: 8px; margin-top: 8px; }
+  .absent-input-row input { flex: 1; }
+  .btn-generate { width: 100%; padding: 16px; background: var(--accent); color: #0a0f0d; border: none; border-radius: 12px; font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; cursor: pointer; transition: all 0.2s; margin-top: 8px; }
+  .btn-generate:hover { background: #00ff85; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,232,122,0.3); }
+  .validation { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .validation-title { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 2px; color: var(--accent); margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 12px; }
+  tr:last-child td { border-bottom: none; }
+  .ok { color: var(--accent); } .warn-cell { color: var(--warn); } .err-cell { color: var(--err); }
+  .output-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 16px; }
+  .output-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .output-header-title { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 2px; color: var(--accent); }
+  .btn-copy { background: rgba(0,232,122,0.1); border: 1px solid rgba(0,232,122,0.3); color: var(--accent); border-radius: 8px; padding: 6px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-copy:hover { background: rgba(0,232,122,0.2); }
+  .btn-copy.copied { background: rgba(0,232,122,0.3); }
+  .output-text { padding: 20px; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; color: #b8d4c0; max-height: 500px; overflow-y: auto; }
+  .error-box { background: rgba(255,77,77,0.08); border: 1px solid rgba(255,77,77,0.3); border-radius: 12px; padding: 16px; color: var(--err); font-size: 14px; margin-bottom: 16px; }
+  .hidden { display: none; }
+  .btn-sm { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 16px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .slot-chip { background: rgba(0,232,122,0.1); border: 1px solid rgba(0,232,122,0.3); color: var(--accent); border-radius:20px; padding:5px 12px; font-size:13px; font-family:'DM Mono',monospace; display:flex; align-items:center; gap:6px; cursor:default; }
+  .slot-chip-remove { cursor:pointer; opacity:0.6; font-size:15px; line-height:1; }
+  .slot-chip-remove:hover { opacity:1; }
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--surface); } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <span class="header-icon">🏸</span>
+    <h1>PINNACLE CLUB</h1>
+    <p>Badminton Session Planner</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('saturday')">🎯 Saturday (Senja)</button>
+    <button class="tab" onclick="switchTab('sunday')">🌞 Sunday (JESH)</button>
+  </div>
+
+  <!-- SATURDAY -->
+  <div id="panel-saturday">
+    <div class="section">
+      <div class="section-title">Session Details</div>
+      <div class="field-row">
+        <div class="field"><label>Date</label><input type="date" id="sat-date"></div>
+        <div class="field"><label>Start Time</label>
+          <select id="sat-start"><option value="17">5pm</option><option value="18">6pm</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Venue</label><input type="text" id="sat-venue" value="Senja-Cashew Sports Hall"></div>
+      <div class="field">
+        <label>Court Code</label>
+        <input type="text" id="sat-code" placeholder="e.g. 5643" maxlength="10" oninput="previewCourts('sat')">
+        <div class="court-preview" id="sat-court-preview"></div>
+        <div class="hint">Each digit = courts for that hour. Saturday always ends at 9pm.</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Members</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Total regular members: <strong id="reg-count">19</strong></span>
+        <div style="display:flex;gap:8px">
+          <button class="btn-sm" onclick="adjustReg(-1)">−</button>
+          <button class="btn-sm" onclick="adjustReg(1)">+</button>
+        </div>
+      </div>
+      <div class="toggle-row"><span class="toggle-label">Absent members</span></div>
+      <div class="absent-input-row">
+        <input type="text" id="absent-input" placeholder="Member name" onkeydown="if(event.key==='Enter')addAbsent()">
+        <button class="btn-sm" onclick="addAbsent()">Add</button>
+      </div>
+      <div class="absent-chips" id="absent-chips"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Private Courts</div>
+      <div class="toggle-row">
+        <span class="toggle-label">AT private court (subtract 1 court per hour)</span>
+        <label class="toggle"><input type="checkbox" id="sat-private" onchange="togglePrivate()"><span class="slider"></span></label>
+      </div>
+      <div id="private-details" class="hidden" style="margin-top:12px">
+        <div class="hint" style="margin-bottom:10px">Add each hour AT has a private court</div>
+        <div id="private-hour-rows"></div>
+        <button class="btn-sm" onclick="addPrivateHour()" style="margin-top:8px">+ Add hour</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Members Leaving Early</div>
+      <div class="hint" style="margin-bottom:12px">Members who leave before 9pm</div>
+      <div id="early-leave-rows"></div>
+      <button class="btn-sm" onclick="addEarlyLeave()" style="margin-top:8px">+ Add early departure</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Preferred Slot Types</div>
+      <div class="hint" style="margin-bottom:12px">Pick slot types and minimum counts. Solver fills the rest freely.</div>
+      <div id="sat-slot-chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
+        <select id="sat-pref-start" style="width:90px"></select>
+        <span style="color:var(--muted);font-size:13px">to</span>
+        <select id="sat-pref-end" style="width:90px"></select>
+        <span style="color:var(--muted);font-size:13px">min</span>
+        <input type="number" id="sat-pref-min" value="1" min="1" max="20" style="width:56px;padding:8px;text-align:center">
+        <button class="btn-sm" onclick="addPrefSlot('sat')" style="color:var(--accent);border-color:rgba(0,232,122,0.3)">+ Add</button>
+      </div>
+    </div>
+
+    <button class="btn-generate" onclick="generate('saturday')">⚡ GENERATE SIGN-UP SHEET</button>
+  </div>
+
+  <!-- SUNDAY -->
+  <div id="panel-sunday" class="hidden">
+    <div class="section">
+      <div class="section-title">Session Details</div>
+      <div class="field-row">
+        <div class="field"><label>Date</label><input type="date" id="sun-date"></div>
+        <div class="field"><label>Start Time</label>
+          <select id="sun-start"><option value="17">5pm</option><option value="18">6pm</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Venue</label><input type="text" id="sun-venue" value="Jurong East Sports Hall"></div>
+      <div class="field">
+        <label>Court Code</label>
+        <input type="text" id="sun-code" placeholder="e.g. 55533" maxlength="10" oninput="previewCourts('sun')">
+        <div class="court-preview" id="sun-court-preview"></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Options</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Include Ernest at 9–10pm</span>
+        <label class="toggle"><input type="checkbox" id="sun-ernest" checked><span class="slider"></span></label>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Preferred Slot Types</div>
+      <div class="hint" style="margin-bottom:12px">Pick slot types and minimum counts. Solver fills the rest freely.</div>
+      <div id="sun-slot-chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
+        <select id="sun-pref-start" style="width:90px"></select>
+        <span style="color:var(--muted);font-size:13px">to</span>
+        <select id="sun-pref-end" style="width:90px"></select>
+        <span style="color:var(--muted);font-size:13px">min</span>
+        <input type="number" id="sun-pref-min" value="1" min="1" max="20" style="width:56px;padding:8px;text-align:center">
+        <button class="btn-sm" onclick="addPrefSlot('sun')" style="color:var(--accent);border-color:rgba(0,232,122,0.3)">+ Add</button>
+      </div>
+    </div>
+    <button class="btn-generate" onclick="generate('sunday')">⚡ GENERATE SIGN-UP SHEET</button>
+  </div>
+
+  <div id="output-area" class="hidden" style="margin-top:24px">
+    <div class="validation" id="validation-table"></div>
+
+    <!-- Slot editor -->
+    <div class="section" id="slot-editor" style="margin-bottom:16px">
+      <div class="section-title">✏️ Adjust Slots</div>
+      <div id="slot-rows"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
+        <select id="new-slot-start" style="width:90px"></select>
+        <span style="color:var(--muted);font-size:13px">to</span>
+        <select id="new-slot-end" style="width:90px"></select>
+        <button class="btn-sm" onclick="addSlot()" style="color:var(--accent);border-color:rgba(0,232,122,0.3)">+ Add slot</button>
+      </div>
+      <div class="hint" style="margin-top:8px">Changes update the sign-up sheet instantly. Re-generate to reset.</div>
+    </div>
+
+    <div class="output-box">
+      <div class="output-header">
+        <span class="output-header-title">📋 Sign-Up Sheet</span>
+        <button class="btn-copy" id="copy-btn" onclick="copySheet()">Copy for WhatsApp</button>
+      </div>
+      <div class="output-text" id="output-text"></div>
+    </div>
+  </div>
+  <div id="error-area" class="hidden"></div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let absentMembers = [];
+let earlyLeaveRows = [];
+let totalRegulars = 19;
+// prefSlots: { sat: [{start,end,label}], sun: [{start,end,label}] }
+const prefSlots = { sat: [], sun: [] };
+
+// ── Preferred slot management ──────────────────────────────────────────────
+function initPrefPickers(prefix, startHour, endHour) {
+  const sSel = document.getElementById(prefix+'-pref-start');
+  const eSel = document.getElementById(prefix+'-pref-end');
+  sSel.innerHTML = ''; eSel.innerHTML = '';
+  for (let h = startHour; h < endHour; h++) {
+    const o = document.createElement('option');
+    o.value = h; o.textContent = `${h%12||12}pm`; sSel.appendChild(o);
+  }
+  for (let h = startHour+2; h <= endHour; h++) {
+    const o = document.createElement('option');
+    o.value = h; o.textContent = `${h%12||12}pm`; eSel.appendChild(o);
+  }
+  eSel.value = startHour + 2;
+}
+
+function addPrefSlot(prefix) {
+  const start    = parseInt(document.getElementById(prefix+'-pref-start').value);
+  const end      = parseInt(document.getElementById(prefix+'-pref-end').value);
+  const minCount = Math.max(1, parseInt(document.getElementById(prefix+'-pref-min').value) || 1);
+  if (isNaN(start)||isNaN(end)||end<=start+1) return;
+  const existing = prefSlots[prefix].find(s=>s.start===start&&s.end===end);
+  if (existing) { existing.minCount = minCount; }
+  else { prefSlots[prefix].push({ start, end, minCount, label: hLabel(start, end) }); }
+  prefSlots[prefix].sort((a,b)=>a.start!==b.start?a.start-b.start:a.end-b.end);
+  renderPrefChips(prefix);
+}
+
+function removePrefSlot(prefix, i) {
+  prefSlots[prefix].splice(i,1);
+  renderPrefChips(prefix);
+}
+
+function adjustPrefMin(prefix, i, delta) {
+  prefSlots[prefix][i].minCount = Math.max(1, prefSlots[prefix][i].minCount + delta);
+  renderPrefChips(prefix);
+}
+
+function renderPrefChips(prefix) {
+  document.getElementById(prefix+'-slot-chips').innerHTML =
+    prefSlots[prefix].length === 0
+      ? `<span style="color:var(--muted);font-size:13px">None — solver chooses freely</span>`
+      : prefSlots[prefix].map((sl,i) => {
+          const dur = sl.end - sl.start;
+          return `<div class="slot-chip">
+            <span>${sl.label} (${dur}hr)</span>
+            <button class="slot-chip-remove" style="font-size:13px;padding:0 2px" onclick="adjustPrefMin('${prefix}',${i},-1)">−</button>
+            <span style="min-width:18px;text-align:center;font-weight:600">${sl.minCount}</span>
+            <button class="slot-chip-remove" style="font-size:13px;padding:0 2px" onclick="adjustPrefMin('${prefix}',${i},1)">+</button>
+            <span class="slot-chip-remove" onclick="removePrefSlot('${prefix}',${i})">×</span>
+          </div>`;
+        }).join('');
+}
+
+// ── UI ─────────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&tab==='saturday')||(i===1&&tab==='sunday')));
+  document.getElementById('panel-saturday').classList.toggle('hidden', tab!=='saturday');
+  document.getElementById('panel-sunday').classList.toggle('hidden', tab!=='sunday');
+  document.getElementById('output-area').classList.add('hidden');
+  document.getElementById('error-area').classList.add('hidden');
+}
+
+function previewCourts(prefix) {
+  const code = document.getElementById(prefix+'-code').value;
+  const start = parseInt(document.getElementById(prefix+'-start').value);
+  const preview = document.getElementById(prefix+'-court-preview');
+  preview.innerHTML = '';
+  for (let i = 0; i < code.length; i++) {
+    const c = parseInt(code[i]);
+    if (!isNaN(c) && c > 0) {
+      const h = start + i;
+      const b = document.createElement('div');
+      b.className = 'court-badge';
+      b.textContent = `${h%12||12}–${(h+1)%12||12}pm: ${c}c`;
+      preview.appendChild(b);
+    }
+  }
+}
+
+function adjustReg(d) {
+  totalRegulars = Math.max(0, totalRegulars + d);
+  document.getElementById('reg-count').textContent = totalRegulars;
+}
+
+function addAbsent() {
+  const el = document.getElementById('absent-input');
+  const name = el.value.trim();
+  if (!name) return;
+  absentMembers.push(name); el.value = ''; renderAbsent();
+}
+function removeAbsent(i) { absentMembers.splice(i,1); renderAbsent(); }
+function renderAbsent() {
+  document.getElementById('absent-chips').innerHTML = absentMembers.map((m,i) =>
+    `<div class="chip">${m}<span class="chip-remove" onclick="removeAbsent(${i})">×</span></div>`).join('');
+}
+let privateHours = []; // array of hours (e.g. [19, 20])
+
+function togglePrivate() {
+  const on = document.getElementById('sat-private').checked;
+  document.getElementById('private-details').classList.toggle('hidden', !on);
+  if (on && privateHours.length === 0) addPrivateHour();
+}
+
+function addPrivateHour() {
+  privateHours.push(19); // default 7-8pm
+  renderPrivateHours();
+}
+
+function removePrivateHour(i) {
+  privateHours.splice(i, 1);
+  renderPrivateHours();
+}
+
+function updatePrivateHour(i, val) {
+  privateHours[i] = parseInt(val);
+}
+
+function renderPrivateHours() {
+  document.getElementById('private-hour-rows').innerHTML = privateHours.map((h, i) => `
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+      <select style="flex:1" onchange="updatePrivateHour(${i},this.value)">
+        <option value="17" ${h===17?'selected':''}>5–6pm</option>
+        <option value="18" ${h===18?'selected':''}>6–7pm</option>
+        <option value="19" ${h===19?'selected':''}>7–8pm</option>
+        <option value="20" ${h===20?'selected':''}>8–9pm</option>
+      </select>
+      <button class="btn-sm" onclick="removePrivateHour(${i})"
+        style="color:var(--err);border-color:rgba(255,77,77,0.3)">×</button>
+    </div>`).join('');
+}
+function addEarlyLeave() {
+  earlyLeaveRows.push({ id: Date.now(), count: 2, hour: 20 });
+  renderEarlyLeave();
+}
+function removeEarlyLeave(id) { earlyLeaveRows = earlyLeaveRows.filter(r=>r.id!==id); renderEarlyLeave(); }
+function updateEarlyLeave(id, field, val) {
+  const r = earlyLeaveRows.find(r=>r.id===id); if(r) r[field]=parseInt(val);
+}
+function renderEarlyLeave() {
+  document.getElementById('early-leave-rows').innerHTML = earlyLeaveRows.map(row=>`
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+      <input type="number" min="1" max="19" value="${row.count}" style="width:70px"
+        onchange="updateEarlyLeave(${row.id},'count',this.value)">
+      <span style="color:var(--muted);font-size:13px">members leave at</span>
+      <select style="flex:1" onchange="updateEarlyLeave(${row.id},'hour',this.value)">
+        <option value="18" ${row.hour==18?'selected':''}>6pm</option>
+        <option value="19" ${row.hour==19?'selected':''}>7pm</option>
+        <option value="20" ${row.hour==20?'selected':''}>8pm</option>
+      </select>
+      <button class="btn-sm" onclick="removeEarlyLeave(${row.id})"
+        style="color:var(--err);border-color:rgba(255,77,77,0.3)">×</button>
+    </div>`).join('');
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function hLabel(s, e) { return `${s%12||12}–${e%12||12}pm`; }
+
+function parseCourts(code, startHour, privateHours) {
+  const out = [];
+  for (let i = 0; i < code.length; i++) {
+    let c = parseInt(code[i]);
+    if (isNaN(c)) return null;
+    const h = startHour + i;
+    if (Array.isArray(privateHours)) {
+      const count = privateHours.filter(ph => ph === h).length;
+      c = Math.max(0, c - count);
+    } else if (privateHours === h) {
+      c = Math.max(0, c - 1); // backwards compat
+    }
+    out.push({ hour: h, courts: c });
+  }
+  return out;
+}
+
+function regsAt(hour, base, earlyLeave) {
+  let r = base;
+  for (const el of earlyLeave) if (hour >= el.hour) r -= el.count;
+  return Math.max(0, r);
+}
+
+function fmtSunDate(ds) {
+  const d = new Date(ds+'T00:00:00');
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${String(d.getDate()).padStart(2,'0')} ${MON[d.getMonth()]}, ${DAYS[d.getDay()]}`;
+}
+function fmtSatDate(ds) {
+  const d = new Date(ds+'T00:00:00');
+  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${String(d.getDate()).padStart(2,'0')} ${MON[d.getMonth()]} Saturday`;
+}
+
+// ── SOLVER ─────────────────────────────────────────────────────────────────
+// hourData: [{hour, courts, minVis, maxVis}]  (visitor gaps per hour)
+// slotDefs: [{start, end, label}]
+// forcedCaps: {slotIdx: minCap}  — slots pre-assigned before solving
+// Returns caps[] array (one per slotDef)
+
+function solve(hourData, slotDefs, forcedCaps) {
+  const n = slotDefs.length;
+  const caps = new Array(n).fill(0);
+
+  // Apply forced caps first
+  for (const [idx, val] of Object.entries(forcedCaps || {})) {
+    caps[parseInt(idx)] = val;
+  }
+
+  // For each slot, precompute which hour indices it covers
+  const covers = slotDefs.map(sl =>
+    hourData.map((hd,hi) => (sl.start <= hd.hour && hd.hour < sl.end) ? hi : -1).filter(x=>x>=0)
+  );
+
+  function visAtHour(hi) {
+    let v = 0;
+    for (let i = 0; i < n; i++) if (covers[i].includes(hi)) v += caps[i];
+    return v;
+  }
+
+  function canAdd(slotIdx) {
+    for (const hi of covers[slotIdx]) {
+      if (visAtHour(hi) + 1 > hourData[hi].maxVis) return false;
+    }
+    return true;
+  }
+
+  // Iterate: always fix the hour with the biggest deficit first
+  for (let iter = 0; iter < 100000; iter++) {
+    // Find worst deficit hour
+    let worstHi = -1, worstDef = 0;
+    for (let hi = 0; hi < hourData.length; hi++) {
+      const def = hourData[hi].minVis - visAtHour(hi);
+      if (def > worstDef) { worstDef = def; worstHi = hi; }
+    }
+    if (worstHi === -1) break; // done
+
+    // Find best slot to add: covers worstHi, can be added, and helps most other deficit hours
+    let bestSlot = -1, bestScore = -1;
+    for (let i = 0; i < n; i++) {
+      if (!covers[i].includes(worstHi)) continue;
+      if (!canAdd(i)) continue;
+      // Score = total deficit reduction across all hours this slot covers
+      let score = 0;
+      for (const hi of covers[i]) {
+        const def = hourData[hi].minVis - visAtHour(hi);
+        if (def > 0) score += def;
+      }
+      if (score > bestScore) { bestScore = score; bestSlot = i; }
+    }
+
+    if (bestSlot === -1) break; // no valid slot can fix worstHi — stuck
+    caps[bestSlot]++;
+  }
+
+  return caps;
+}
+
+// ── SATURDAY ───────────────────────────────────────────────────────────────
+function solveSaturday(courts, startHour, baseRegs, earlyLeave, overrides, preferredSlots) {
+  const endHour = 21; // always 9pm
+
+  // Hard check: regs alone must not exceed 7/court
+  for (const c of courts) {
+    const regs = regsAt(c.hour, baseRegs, earlyLeave);
+    if (regs > c.courts * 7) {
+      return { error: `Impossible at ${c.hour%12||12}–${(c.hour+1)%12||12}pm: ${regs} regulars on ${c.courts} courts = ${(regs/c.courts).toFixed(1)}/court. Hard max is 7.0. Need ${Math.ceil(regs/7)} courts or ${regs - c.courts*7} fewer regulars.` };
+    }
+  }
+
+  // Always use full slot types (2hr–4hr). Preferred slots get seeded with min 1 each.
+  const slotDefs = [];
+  for (let s = startHour; s < endHour; s++)
+    for (let e = s+2; e <= endHour; e++)
+      slotDefs.push({ start:s, end:e, label:hLabel(s,e) });
+
+  const n = slotDefs.length;
+  const fullIdx = slotDefs.findIndex(sl => sl.start === startHour && sl.end === endHour);
+
+  // Per-hour: regs count and hard visitor limits
+  const hourInfo = courts.map((c, idx) => {
+    const regs = regsAt(c.hour, baseRegs, earlyLeave);
+    const overrideTotal = overrides && overrides[idx] !== undefined ? overrides[idx] : null;
+    return {
+      hour: c.hour, courts: c.courts, regs,
+      hardMaxTotal: overrideTotal !== null ? overrideTotal : c.courts * 7,
+      minTotal:     overrideTotal !== null ? overrideTotal : c.courts * 6,
+    };
+  });
+
+  // Count visitors at a given hour index given current caps array
+  function visAt(hi, caps) {
+    let v = 0;
+    for (let i = 0; i < n; i++) {
+      if (caps[i] > 0 && slotDefs[i].start <= hourInfo[hi].hour && hourInfo[hi].hour < slotDefs[i].end)
+        v += caps[i];
+    }
+    return v;
+  }
+
+  function totalAt(hi, caps) { return hourInfo[hi].regs + visAt(hi, caps); }
+
+  // Can we add 1 more to slot i without exceeding any hour's hard cap?
+  function canAdd(i, caps) {
+    for (let hi = 0; hi < hourInfo.length; hi++) {
+      if (slotDefs[i].start <= hourInfo[hi].hour && hourInfo[hi].hour < slotDefs[i].end) {
+        if (totalAt(hi, caps) + 1 > hourInfo[hi].hardMaxTotal) return false;
+      }
+    }
+    return true;
+  }
+
+  function count2hr(caps) { return slotDefs.reduce((s,sl,i) => s+(sl.end-sl.start===2?caps[i]:0), 0); }
+  function count3hr(caps) { return slotDefs.reduce((s,sl,i) => s+(sl.end-sl.start===3?caps[i]:0), 0); }
+
+  // STEP 1: Seed preferred slot types with their minimum counts
+  const caps = new Array(n).fill(0);
+  if (preferredSlots && preferredSlots.length > 0) {
+    for (const psl of preferredSlots) {
+      const idx = slotDefs.findIndex(sl => sl.start===psl.start && sl.end===psl.end);
+      if (idx < 0 || idx === fullIdx) continue;
+      const target = psl.minCount || 1;
+      while (caps[idx] < target && canAdd(idx, caps)) caps[idx]++;
+    }
+  }
+
+  // STEP 2: Force full-session (5-9pm) slots up to 2
+  if (fullIdx >= 0) {
+    while (caps[fullIdx] < 2 && canAdd(fullIdx, caps)) caps[fullIdx]++;
+  }
+
+  // STEP 2: Fill remaining deficits greedily
+  for (let iter = 0; iter < 100000; iter++) {
+    // Find hour with biggest deficit (below 6/court)
+    let worstHi = -1, worstDef = 0;
+    for (let hi = 0; hi < hourInfo.length; hi++) {
+      const def = hourInfo[hi].minTotal - totalAt(hi, caps);
+      if (def > worstDef) { worstDef = def; worstHi = hi; }
+    }
+    if (worstHi === -1) break; // all hours at or above minimum
+
+    // Find best slot covering worstHi: can be added, scores by total deficit reduction
+    let bestI = -1, bestScore = -1;
+    for (let i = 0; i < n; i++) {
+      if (!(slotDefs[i].start <= hourInfo[worstHi].hour && hourInfo[worstHi].hour < slotDefs[i].end)) continue;
+      if (!canAdd(i, caps)) continue;
+      let score = 0;
+      for (let hi = 0; hi < hourInfo.length; hi++) {
+        if (slotDefs[i].start <= hourInfo[hi].hour && hourInfo[hi].hour < slotDefs[i].end) {
+          const def = hourInfo[hi].minTotal - totalAt(hi, caps);
+          if (def > 0) score += def;
+        }
+      }
+      // Rule: 3hr slots must not outnumber 2hr slots — penalise heavily when at limit
+      const dur = slotDefs[i].end - slotDefs[i].start;
+      if (dur === 3 && count3hr(caps) >= count2hr(caps)) score *= 0.01;
+      if (score > bestScore) { bestScore = score; bestI = i; }
+    }
+    if (bestI === -1) break;
+    caps[bestI]++;
+  }
+
+  // Build validation
+  const validation = hourInfo.map(hd => {
+    const hi = hourInfo.indexOf(hd);
+    const total = totalAt(hi, caps);
+    const pc = hd.courts > 0 ? total / hd.courts : 0;
+    const good = pc >= 6.0 && pc <= 6.5;
+    return { hour:hd.hour, courts:hd.courts, regs:hd.regs, vis:visAt(hi,caps), total,
+             perCourt:pc.toFixed(2), good, ok:pc>=6.0&&pc<=7.0 };
+  });
+
+  // 5-9pm slot first, then rest
+  const rawSlots = slotDefs.map((sl,i) => ({...sl, cap:caps[i]})).filter(s => s.cap > 0);
+  const slots = [
+    ...rawSlots.filter(s => s.start===startHour && s.end===endHour),
+    ...rawSlots.filter(s => !(s.start===startHour && s.end===endHour)),
+  ];
+
+  return { slots, validation, allGood: validation.every(v=>v.good), allOk: validation.every(v=>v.ok) };
+}
+
+// ── SUNDAY ─────────────────────────────────────────────────────────────────
+function solveSunday(courts, startHour, includeErnest, overrides, preferredSlots) {
+  const endHour = startHour + courts.length;
+  const lastHour = endHour - 1;
+  const ernestHour = (includeErnest && endHour===22) ? lastHour : -1;
+
+  // Always use full slot types (2hr–4hr, nothing starting at lastHour, no 5hr).
+  // Preferred slots get seeded with min 1 each before solving.
+  const slotDefs = (() => {
+    const d=[];
+    for(let s=startHour;s<endHour;s++){
+      if(s===lastHour)continue;
+      for(let e=s+2;e<=endHour;e++){
+        const dur=e-s; if(dur>4)continue;
+        d.push({start:s,end:e,dur,label:hLabel(s,e)});
+      }
+    }
+    return d;
+  })();
+
+  const n = slotDefs.length;
+  // Max caps: 4hr slots collectively limited to 5; 2hr/3hr unlimited
+  const maxCap4hr = 5;
+
+  function attempt(maxPC) {
+    const hourData = courts.map((c, idx) => {
+      const ernest = (c.hour === ernestHour) ? 1 : 0;
+      const overrideTotal = overrides && overrides[idx] !== undefined ? overrides[idx] : null;
+      const totalMin = overrideTotal !== null ? overrideTotal : c.courts * 6;
+      const totalMax = overrideTotal !== null ? overrideTotal : Math.floor(c.courts * maxPC);
+      return {
+        hour: c.hour, courts: c.courts,
+        minVis: Math.max(0, totalMin - ernest),
+        maxVis: Math.max(0, totalMax - ernest),
+      };
+    });
+
+    const covers = slotDefs.map(sl =>
+      hourData.map((hd,hi) => (sl.start<=hd.hour && hd.hour<sl.end) ? hi : -1).filter(x=>x>=0)
+    );
+    const caps = new Array(n).fill(0);
+
+    function visAt(hi) { let v=0; for(let i=0;i<n;i++) if(covers[i].includes(hi)) v+=caps[i]; return v; }
+    function total4hr() { return slotDefs.reduce((s,sl,i) => s + (sl.dur===4 ? caps[i] : 0), 0); }
+    function count2hr() { return slotDefs.reduce((s,sl,i) => s + (sl.dur===2 ? caps[i] : 0), 0); }
+    function count3hr() { return slotDefs.reduce((s,sl,i) => s + (sl.dur===3 ? caps[i] : 0), 0); }
+    function canAdd(i) {
+      if (slotDefs[i].dur === 4 && total4hr() >= maxCap4hr) return false;
+      for (const hi of covers[i]) { if (visAt(hi)+1 > hourData[hi].maxVis) return false; }
+      return true;
+    }
+
+    // STEP 0: Seed preferred slot types with their minimum counts
+    if (preferredSlots && preferredSlots.length > 0) {
+      for (const psl of preferredSlots) {
+        const idx = slotDefs.findIndex(sl => sl.start===psl.start && sl.end===psl.end);
+        if (idx < 0) continue;
+        const target = psl.minCount || 1;
+        while (caps[idx] < target && canAdd(idx)) caps[idx]++;
+      }
+    }
+
+    // STEP 1: Force minimum 4x 4hr slots first (prefer slots covering most deficit hours)
+    const fourHrSlots = slotDefs.map((sl,i) => sl.dur===4 ? i : -1).filter(i=>i>=0);
+    for (let k = 0; k < 4; k++) {
+      let bestI = -1, bestScore = -1;
+      for (const i of fourHrSlots) {
+        if (!canAdd(i)) continue;
+        let score = 0;
+        for (const hi of covers[i]) {
+          const def = hourData[hi].minVis - visAt(hi);
+          if (def > 0) score += def;
+        }
+        if (score > bestScore) { bestScore = score; bestI = i; }
+      }
+      if (bestI === -1) break;
+      caps[bestI]++;
+    }
+
+    // STEP 2: Fill remaining deficits with 2hr/3hr preferred, up to 1 more 4hr (total max 5)
+    for (let iter = 0; iter < 100000; iter++) {
+      let worstHi = -1, worstDef = 0;
+      for (let hi = 0; hi < hourData.length; hi++) {
+        const def = hourData[hi].minVis - visAt(hi);
+        if (def > worstDef) { worstDef = def; worstHi = hi; }
+      }
+      if (worstHi === -1) break;
+
+      let bestI = -1, bestScore = -1;
+      for (let i = 0; i < n; i++) {
+        if (!covers[i].includes(worstHi)) continue;
+        if (!canAdd(i)) continue;
+        let score = 0;
+        for (const hi of covers[i]) {
+          const def = hourData[hi].minVis - visAt(hi);
+          if (def > 0) score += def;
+        }
+        // Penalise 4hr so solver prefers 2hr/3hr for remaining fill
+        if (slotDefs[i].dur === 4) score *= 0.1;
+        // Rule: 3hr slots must not outnumber 2hr slots — penalise heavily when at limit
+        if (slotDefs[i].dur === 3 && count3hr() >= count2hr()) score *= 0.01;
+        if (score > bestScore) { bestScore = score; bestI = i; }
+      }
+      if (bestI === -1) break;
+      caps[bestI]++;
+    }
+
+    const validation = courts.map((c, idx) => {
+      const ernest = (c.hour===ernestHour) ? 1 : 0;
+      let vis = 0;
+      slotDefs.forEach((sl,i) => { if(sl.start<=c.hour && c.hour<sl.end) vis+=caps[i]; });
+      const total = vis + ernest;
+      const pc = c.courts > 0 ? total/c.courts : 0;
+      return { hour:c.hour, courts:c.courts, total,
+               perCourt:pc.toFixed(2), good:pc>=6.0&&pc<=6.5, ok:pc>=6.0&&pc<=7.0 };
+    });
+
+    const slots = slotDefs.map((sl,i)=>({...sl,cap:caps[i]})).filter(s=>s.cap>0);
+    return { slots, validation, allGood:validation.every(v=>v.good), allOk:validation.every(v=>v.ok) };
+  }
+
+  let best = null;
+  for (const maxPC of [6.5, 6.75, 7.0]) {
+    const r = attempt(maxPC);
+    if (!best||(r.allGood&&!best.allGood)||(r.allOk&&!best.allOk)) best=r;
+    if (best.allGood) break;
+  }
+  return { ...best, includeErnest: ernestHour >= 0 };
+}
+
+// ── SHEET GENERATORS ───────────────────────────────────────────────────────
+function slotLines(cap) {
+  return Array.from({length:cap},(_,i)=>`${i+1})`).join('\n');
+}
+
+function generateSaturdaySheet(params) {
+  const { date, venue, code, startHour, absentMembers, earlyLeave, privateCourtHours, totalRegs, overrides, preferredSlots } = params;
+  const courts = parseCourts(code, startHour, privateCourtHours || []);
+  if (!courts) return { error: 'Invalid court code.' };
+  const result = solveSaturday(courts, startHour, totalRegs - absentMembers.length, earlyLeave, overrides, preferredSlots);
+  if (result.error) return result;
+
+  const startLabel = `${startHour%12||12}pm`;
+  // Build display code: insert * after each digit that is a private court hour
+  let displayCode = '';
+  for (let i = 0; i < code.length; i++) {
+    displayCode += code[i];
+    const h = startHour + i;
+    const count = (privateCourtHours || []).filter(ph => ph === h).length;
+    for (let k = 0; k < count; k++) displayCode += '*';
+  }
+  let s = `*Saturday game* 🎯\n\n`;
+  s += `*${fmtSatDate(date)} • ${venue}*\n`;
+  s += `_${displayCode} from ${startLabel}_\n\n`;
+  s += `*Visitors, you can self book here*\n`;
+  s += `_no cancellation after 12pm of the game day_\n\n`;
+  s += `*Male*\n1hr $5     2hr $9\n3hr $12    4hr $14\n\n`;
+  s += `*Female* -$1 from male\n`;
+  s += `———————————\n`;
+  s += absentMembers.length > 0 ? `*Members - ${absentMembers.join(', ')}*\n\n` : `*Members - NIL*\n\n`;
+  s += `*Visitors+*\n`;
+  for (const sl of result.slots) {
+    const dur = sl.end - sl.start;
+    s += `\n*${sl.label} • ${dur}hr • ${sl.cap} slot${sl.cap>1?'s':''}*\n${slotLines(sl.cap)}\n`;
+  }
+  s += `\n———————————\n*Waiting list and special requests*\n1)`;
+  return { sheet: s, slots: result.slots, validation: result.validation, allGood: result.allGood, isSaturday: true };
+}
+
+function generateSundaySheet(params) {
+  const { date, venue, code, startHour, includeErnest, overrides, preferredSlots } = params;
+  const courts = parseCourts(code, startHour, null);
+  if (!courts) return { error: 'Invalid court code.' };
+  const endHour = startHour + courts.length;
+  const result = solveSunday(courts, startHour, includeErnest && endHour===22, overrides, preferredSlots);
+  if (result.error) return result;
+
+  const startLabel = `${startHour%12||12}pm`;
+  let s = `🌞 🏸 *Sunday game*\n\n`;
+  s += `*${fmtSunDate(date)}*\n`;
+  s += `*${venue}*\n`;
+  s += `_${code} from ${startLabel}_\n\n`;
+  s += `*Visitors, you can self book here*\n`;
+  s += `_no cancellation after 12pm of game day_\n\n`;
+  s += `*Male*  1hr $5 | 2hr $9 | 3hr $12 | 4hr $14 | *5hr $16*\n`;
+  s += `*Female*  -$1 from male\n\n`;
+  s += `———————————\n`;
+  for (const sl of result.slots) {
+    const dur = sl.end - sl.start;
+    s += `\n*${sl.label} • ${dur}hr • ${sl.cap} slot${sl.cap>1?'s':''}*\n${slotLines(sl.cap)}\n`;
+  }
+  if (result.includeErnest) {
+    s += `\n*9–10pm • 1hr • 1 slot*\n1) Ernest (tbd, his students to prioritise playing with him)\n`;
+  }
+  s += `\n———————————\n*Waiting list / special requests*\n1)`;
+  return { sheet: s, slots: result.slots, validation: result.validation, allGood: result.allGood, isSaturday: false };
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+// lastResult stores the full result so overrides can regenerate the sheet
+let lastResult = null;
+let lastMode = null;
+
+function renderValidation(validation, isSaturday, allGood) {
+  const allOk = validation.every(v => v.ok);
+  const col = allGood ? 'var(--accent)' : allOk ? 'var(--warn)' : 'var(--err)';
+  const bg  = allGood ? 'rgba(0,232,122,0.08)' : allOk ? 'rgba(245,166,35,0.08)' : 'rgba(255,77,77,0.08)';
+  const brd = allGood ? 'rgba(0,232,122,0.2)'  : allOk ? 'rgba(245,166,35,0.2)'  : 'rgba(255,77,77,0.2)';
+  const msg = allGood ? '✅ ALL HOURS IN IDEAL RANGE (6.0–6.5)' : allOk ? '⚠️ VALID — SOME HOURS ABOVE 6.5 (WITHIN 7.0)' : '❌ SOME HOURS OUTSIDE VALID RANGE';
+  let h = `<div class="validation-title">⚡ STRUCTURAL VALIDATION</div>`;
+  h += `<div style="margin-bottom:12px;padding:8px 12px;border-radius:8px;background:${bg};border:1px solid ${brd};color:${col};font-size:13px;font-weight:600;">${msg}</div>`;
+  h += `<table><thead><tr><th>Hour</th><th>Courts</th>`;
+  if (isSaturday) h += `<th>Regs</th><th>Vis</th>`;
+  h += `<th>/Court (pax)</th><th>Status</th></tr></thead><tbody>`;
+  for (let i = 0; i < validation.length; i++) {
+    const v = validation[i];
+    const cls = v.good?'ok':v.ok?'warn-cell':'err-cell';
+    const icon = v.good?'✅':v.ok?'⚠️':'❌';
+    h += `<tr><td>${v.hour%12||12}–${(v.hour+1)%12||12}pm</td><td>${v.courts}</td>`;
+    if (isSaturday) h += `<td>${v.regs}</td><td>${v.vis}</td>`;
+    // Editable /court cell — shows "X.XX (N pax)"
+    h += `<td style="white-space:nowrap">
+      <input type="number" step="0.1" min="4" max="8" value="${v.perCourt}"
+        style="width:58px;padding:4px 6px;font-family:'DM Mono',monospace;font-size:12px;text-align:center;background:var(--surface2);border:1px solid ${v.good?'var(--accent)':v.ok?'var(--warn)':'var(--err)'};border-radius:6px;color:${v.good?'var(--accent)':v.ok?'var(--warn)':'var(--err)'}"
+        onchange="applyOverride(${i}, this.value)"
+        title="Edit to override pax for this hour">
+      <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-left:4px">(${v.total})</span>
+    </td>`;
+    h += `<td class="${cls}">${icon}</td></tr>`;
+  }
+  h += `</tbody></table>`;
+  h += `<div style="margin-top:10px;font-size:11px;color:var(--muted);">✏️ Edit /court values above to manually adjust pax — sheet updates automatically.</div>`;
+  return h;
+}
+
+function applyOverride(hourIdx, newPC) {
+  if (!lastResult || !lastMode) return;
+  const pc = parseFloat(newPC);
+  if (isNaN(pc) || pc < 0) return;
+
+  // Build overrides map: hourIdx -> desired total pax
+  if (!lastResult.overrides) lastResult.overrides = {};
+  const v = lastResult.validation[hourIdx];
+  lastResult.overrides[hourIdx] = Math.round(pc * v.courts);
+
+  // Re-run the full generate with overrides passed in
+  let result;
+  if (lastMode === 'saturday') {
+    const date = document.getElementById('sat-date').value;
+    const venue = document.getElementById('sat-venue').value.trim();
+    const code = document.getElementById('sat-code').value.trim();
+    const startHour = parseInt(document.getElementById('sat-start').value);
+    const hasPrivate = document.getElementById('sat-private').checked;
+    const privateCourtHours = hasPrivate ? [...privateHours] : [];
+    result = generateSaturdaySheet({ date, venue, code, startHour, absentMembers,
+      earlyLeave: earlyLeaveRows, privateCourtHours, totalRegs: totalRegulars,
+      overrides: lastResult.overrides });
+  } else {
+    const date = document.getElementById('sun-date').value;
+    const venue = document.getElementById('sun-venue').value.trim();
+    const code = document.getElementById('sun-code').value.trim();
+    const startHour = parseInt(document.getElementById('sun-start').value);
+    const includeErnest = document.getElementById('sun-ernest').checked;
+    result = generateSundaySheet({ date, venue, code, startHour, includeErnest,
+      overrides: lastResult.overrides });
+  }
+
+  if (result.error) { showError(result.error); return; }
+  // Preserve overrides across re-renders
+  result.overrides = lastResult.overrides;
+  lastResult = result;
+  document.getElementById('validation-table').innerHTML = renderValidation(result.validation, result.isSaturday, result.allGood);
+  document.getElementById('output-text').textContent = result.sheet;
+}
+
+function regenerateWithOverrides() {} // stub, no longer needed
+function rebuildSheet() {} // stub, no longer needed
+
+// ── SLOT EDITOR ────────────────────────────────────────────────────────────
+let editableSlots = []; // [{start, end, cap, label}]
+
+function renderSlotEditor() {
+  const container = document.getElementById('slot-rows');
+  if (!editableSlots.length) {
+    container.innerHTML = '<div style="color:var(--muted);font-size:13px">No slots yet.</div>';
+    return;
+  }
+  container.innerHTML = editableSlots.map((sl, i) => {
+    const dur = sl.end - sl.start;
+    return `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-family:'DM Mono',monospace;font-size:13px;flex:1;color:var(--text)">${sl.label} <span style="color:var(--muted)">(${dur}hr)</span></span>
+      <button class="btn-sm" onclick="adjustSlotCap(${i},-1)" style="padding:6px 12px">−</button>
+      <span style="font-family:'DM Mono',monospace;font-size:14px;min-width:28px;text-align:center;color:var(--accent)">${sl.cap}</span>
+      <button class="btn-sm" onclick="adjustSlotCap(${i},+1)" style="padding:6px 12px">+</button>
+      <button class="btn-sm" onclick="removeSlot(${i})" style="color:var(--err);border-color:rgba(255,77,77,0.3);padding:6px 12px">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function adjustSlotCap(i, delta) {
+  editableSlots[i].cap = Math.max(0, editableSlots[i].cap + delta);
+  renderSlotEditor();
+  rebuildSheetFromSlots();
+}
+
+function removeSlot(i) {
+  editableSlots.splice(i, 1);
+  renderSlotEditor();
+  rebuildSheetFromSlots();
+}
+
+function addSlot() {
+  const start = parseInt(document.getElementById('new-slot-start').value);
+  const end   = parseInt(document.getElementById('new-slot-end').value);
+  if (isNaN(start) || isNaN(end) || end <= start + 1) {
+    alert('End time must be at least 2 hours after start.'); return;
+  }
+  const label = hLabel(start, end);
+  // If slot already exists, just bump its cap
+  const existing = editableSlots.find(sl => sl.start===start && sl.end===end);
+  if (existing) { existing.cap++; }
+  else { editableSlots.push({ start, end, cap: 1, label }); }
+  // Sort by start then end
+  editableSlots.sort((a,b) => a.start!==b.start ? a.start-b.start : a.end-b.end);
+  renderSlotEditor();
+  rebuildSheetFromSlots();
+}
+
+function populateSlotTimePickers(startHour, endHour) {
+  const startSel = document.getElementById('new-slot-start');
+  const endSel   = document.getElementById('new-slot-end');
+  startSel.innerHTML = '';
+  endSel.innerHTML   = '';
+  for (let h = startHour; h < endHour; h++) {
+    const o = document.createElement('option');
+    o.value = h; o.textContent = `${h%12||12}pm`;
+    startSel.appendChild(o);
+  }
+  for (let h = startHour+2; h <= endHour; h++) {
+    const o = document.createElement('option');
+    o.value = h; o.textContent = `${h%12||12}pm`;
+    endSel.appendChild(o);
+  }
+  // Default: last sensible pair
+  startSel.value = startHour;
+  endSel.value   = Math.min(startHour+2, endHour);
+}
+
+function recomputeValidation() {
+  if (!lastResult) return;
+  const slots = editableSlots.filter(sl => sl.cap > 0);
+  // Recompute per-hour totals from current editableSlots
+  const validation = lastResult.validation.map(v => {
+    // visitors = all slots that cover this hour
+    const vis = slots.reduce((s, sl) =>
+      s + (sl.start <= v.hour && v.hour < sl.end ? sl.cap : 0), 0);
+    const regs = v.regs || 0; // 0 for Sunday (no regs tracking)
+    const ernest = (!lastResult.isSaturday && lastResult.params.ernestHour === v.hour) ? 1 : 0;
+    const total = lastResult.isSaturday ? regs + vis : vis + ernest;
+    const pc = v.courts > 0 ? total / v.courts : 0;
+    const regsPC = v.courts > 0 ? regs / v.courts : 0;
+    const good = pc >= 6.0 && pc <= 6.5;
+    return { ...v, vis, total, perCourt: pc.toFixed(2), good, ok: pc >= 6.0 && pc <= 7.0 };
+  });
+  const allGood = validation.every(v => v.good);
+  document.getElementById('validation-table').innerHTML = renderValidation(validation, lastResult.isSaturday, allGood);
+}
+
+function rebuildSheetFromSlots() {
+  if (!lastResult) return;
+  const slots = editableSlots.filter(sl => sl.cap > 0);
+  let sheet;
+  if (lastMode === 'saturday') {
+    sheet = buildSaturdaySheetText(lastResult.params, slots);
+  } else {
+    sheet = buildSundaySheetText(lastResult.params, slots);
+  }
+  document.getElementById('output-text').textContent = sheet;
+  recomputeValidation();
+}
+
+function buildSaturdaySheetText(params, slots) {
+  const { date, venue, displayCode, startLabel, absentMembers } = params;
+  let s = `*Saturday game* 🎯\n\n`;
+  s += `*${fmtSatDate(date)} • ${venue}*\n`;
+  s += `_${displayCode} from ${startLabel}_\n\n`;
+  s += `*Visitors, you can self book here*\n`;
+  s += `_no cancellation after 12pm of the game day_\n\n`;
+  s += `*Male*\n1hr $5     2hr $9\n3hr $12    4hr $14\n\n`;
+  s += `*Female* -$1 from male\n`;
+  s += `———————————\n`;
+  s += absentMembers.length > 0 ? `*Members - ${absentMembers.join(', ')}*\n\n` : `*Members - NIL*\n\n`;
+  s += `*Visitors+*\n`;
+  for (const sl of slots) {
+    const dur = sl.end - sl.start;
+    s += `\n*${sl.label} • ${dur}hr • ${sl.cap} slot${sl.cap>1?'s':''}*\n${slotLines(sl.cap)}\n`;
+  }
+  s += `\n———————————\n*Waiting list and special requests*\n1)`;
+  return s;
+}
+
+function buildSundaySheetText(params, slots) {
+  const { date, venue, code, startLabel, includeErnest } = params;
+  let s = `🌞 🏸 *Sunday game*\n\n`;
+  s += `*${fmtSunDate(date)}*\n`;
+  s += `*${venue}*\n`;
+  s += `_${code} from ${startLabel}_\n\n`;
+  s += `*Visitors, you can self book here*\n`;
+  s += `_no cancellation after 12pm of game day_\n\n`;
+  s += `*Male*  1hr $5 | 2hr $9 | 3hr $12 | 4hr $14 | *5hr $16*\n`;
+  s += `*Female*  -$1 from male\n\n`;
+  s += `———————————\n`;
+  for (const sl of slots) {
+    const dur = sl.end - sl.start;
+    s += `\n*${sl.label} • ${dur}hr • ${sl.cap} slot${sl.cap>1?'s':''}*\n${slotLines(sl.cap)}\n`;
+  }
+  if (includeErnest) {
+    s += `\n*9–10pm • 1hr • 1 slot*\n1) Ernest (tbd, his students to prioritise playing with him)\n`;
+  }
+  s += `\n———————————\n*Waiting list / special requests*\n1)`;
+  return s;
+}
+
+
+function generate(mode) {
+  document.getElementById('output-area').classList.add('hidden');
+  document.getElementById('error-area').classList.add('hidden');
+  lastMode = mode;
+  let result;
+  if (mode === 'saturday') {
+    const date = document.getElementById('sat-date').value;
+    const venue = document.getElementById('sat-venue').value.trim();
+    const code = document.getElementById('sat-code').value.trim();
+    const startHour = parseInt(document.getElementById('sat-start').value);
+    const hasPrivate = document.getElementById('sat-private').checked;
+    const privateCourtHours = hasPrivate ? [...privateHours] : [];
+    if (!date||!venue||!code) { showError('Please fill in all fields.'); return; }
+    result = generateSaturdaySheet({ date, venue, code, startHour, absentMembers,
+      earlyLeave: earlyLeaveRows, privateCourtHours, totalRegs: totalRegulars,
+      preferredSlots: prefSlots.sat });
+    if (result.error) { showError(result.error); return; }
+    let displayCode = '';
+    for (let i = 0; i < code.length; i++) {
+      displayCode += code[i];
+      const h = startHour + i;
+      const count = privateCourtHours.filter(ph => ph === h).length;
+      for (let k = 0; k < count; k++) displayCode += '*';
+    }
+    result.params = { date, venue, code, displayCode, startLabel:`${startHour%12||12}pm`, absentMembers:[...absentMembers], includeErnest:false };
+    populateSlotTimePickers(startHour, 21);
+  } else {
+    const date = document.getElementById('sun-date').value;
+    const venue = document.getElementById('sun-venue').value.trim();
+    const code = document.getElementById('sun-code').value.trim();
+    const startHour = parseInt(document.getElementById('sun-start').value);
+    const includeErnest = document.getElementById('sun-ernest').checked;
+    if (!date||!venue||!code) { showError('Please fill in all fields.'); return; }
+    result = generateSundaySheet({ date, venue, code, startHour, includeErnest,
+      preferredSlots: prefSlots.sun });
+    if (result.error) { showError(result.error); return; }
+    result.params = { date, venue, code, startLabel:`${startHour%12||12}pm`, includeErnest, ernestHour: (includeErnest && startHour + code.length === 22) ? 21 : -1 };
+    populateSlotTimePickers(startHour, startHour + code.length);
+  }
+  lastResult = result;
+  editableSlots = result.slots.map(sl => ({ ...sl }));
+  renderSlotEditor();
+  document.getElementById('validation-table').innerHTML = renderValidation(result.validation, result.isSaturday, result.allGood);
+  document.getElementById('output-text').textContent = result.sheet;
+  document.getElementById('output-area').classList.remove('hidden');
+  document.getElementById('copy-btn').textContent = 'Copy for WhatsApp';
+  document.getElementById('copy-btn').classList.remove('copied');
+  setTimeout(()=>document.getElementById('output-area').scrollIntoView({behavior:'smooth'}),100);
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-area');
+  el.className = 'error-box';
+  el.textContent = '⚠️ ' + msg;
+}
+
+function copySheet() {
+  const text = document.getElementById('output-text').textContent;
+  const btn = document.getElementById('copy-btn');
+  const done = () => {
+    btn.textContent = '✓ Copied!'; btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='Copy for WhatsApp'; btn.classList.remove('copied'); }, 2000);
+  };
+  navigator.clipboard.writeText(text).then(done).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta); done();
+  });
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+const today = new Date();
+const nextSun = new Date(today); nextSun.setDate(today.getDate()+((7-today.getDay())%7||7));
+const nextSat = new Date(today); nextSat.setDate(today.getDate()+((6-today.getDay()+7)%7||7));
+const toDateInput = d => d.toISOString().split('T')[0];
+document.getElementById('sun-date').value = toDateInput(nextSun);
+document.getElementById('sat-date').value = toDateInput(nextSat);
+
+// Init preferred slot pickers with defaults
+initPrefPickers('sat', 17, 21);
+initPrefPickers('sun', 17, 22);
+renderPrefChips('sat');
+renderPrefChips('sun');
+
+// Re-init pickers when court code or start time changes
+document.getElementById('sat-code').addEventListener('input', () => {
+  const code = document.getElementById('sat-code').value.trim();
+  const start = parseInt(document.getElementById('sat-start').value);
+  if (code.length > 0) initPrefPickers('sat', start, 21);
+});
+document.getElementById('sat-start').addEventListener('change', () => {
+  const start = parseInt(document.getElementById('sat-start').value);
+  initPrefPickers('sat', start, 21);
+});
+document.getElementById('sun-code').addEventListener('input', () => {
+  const code = document.getElementById('sun-code').value.trim();
+  const start = parseInt(document.getElementById('sun-start').value);
+  if (code.length > 0) initPrefPickers('sun', start, start + code.length);
+});
+document.getElementById('sun-start').addEventListener('change', () => {
+  const code = document.getElementById('sun-code').value.trim();
+  const start = parseInt(document.getElementById('sun-start').value);
+  if (code.length > 0) initPrefPickers('sun', start, start + code.length);
+});
+</script>
+</body>
+</html>
